@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/shots/01-登录页.png" width="23%" alt="登录">
-  <img src="docs/shots/02-设备列表.png" width="23%" alt="设备列表">
-  <img src="docs/shots/04-已解锁.png" width="23%" alt="设备操作">
-  <img src="docs/shots/06-订单.png" width="23%" alt="订单">
+  <img src="docs/shots/login.png" width="23%" alt="登录">
+  <img src="docs/shots/devices.png" width="23%" alt="设备列表">
+  <img src="docs/shots/unlocked.png" width="23%" alt="设备操作">
+  <img src="docs/shots/orders.png" width="23%" alt="订单">
 </p>
 
 ## 项目说明
