@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Musy Water 图标">
+  <img src="docs/icon.png" width="128" alt="Musy Water 应用图标">
 </p>
 
 <h1 align="center">Musy Water（接水）</h1>
@@ -12,16 +12,25 @@
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue.svg"></a>
 </p>
 
+## 截图
+
+### 浅色模式
+
 <p align="center">
-  <img src="docs/shots/login.png" width="23%" alt="登录">
-  <img src="docs/shots/devices.png" width="23%" alt="设备列表">
-  <img src="docs/shots/unlocked.png" width="23%" alt="设备操作">
-  <img src="docs/shots/orders.png" width="23%" alt="订单">
+  <img src="docs/shots/light-devices.jpg" width="32%" alt="Musy Water 浅色模式设备页">
+  <img src="docs/shots/light-orders.jpg" width="32%" alt="Musy Water 浅色模式订单页">
+</p>
+
+### 深色模式
+
+<p align="center">
+  <img src="docs/shots/dark-devices.jpg" width="32%" alt="Musy Water 深色模式设备页">
+  <img src="docs/shots/dark-orders.jpg" width="32%" alt="Musy Water 深色模式订单页">
 </p>
 
 ## 项目说明
 
-Musy Water 是一个独立维护的 Android 第三方客户端，使用 Kotlin 与 Jetpack Compose 编写。它通过 Qiekj 服务端 API 获取账户、设备和订单数据，并为支持的饮水设备提供控制流程。本项目不包含服务端，也不隶属于设备厂商或参考项目。
+Musy Water 是从 [xwxYa/jieshui](https://github.com/xwxYa/jieshui) 代码库分离并继续独立维护的 Android 客户端，使用 Kotlin 与 Jetpack Compose 编写。它通过 Qiekj 服务端 API 获取账户、设备和订单数据，并为支持的饮水设备提供控制流程。本仓库包含客户端，不包含服务端。
 
 ## 功能
 
@@ -80,12 +89,11 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 - 蓝牙权限用于兼容设备的 BLE 通信；另声明震动权限用于交互反馈。
 - 本仓库不提供服务端、账号或设备兼容性保证。不要在 Issue、截图或日志中公开手机号、验证码、访问令牌或可识别个人的信息。
 
-## 参考项目与来源
+## 上游项目与关系
 
-本仓库是独立项目。下列项目/资料作为实现参考列出，不表示本项目与其存在隶属、授权或官方合作关系：
+- [xwxYa/jieshui](https://github.com/xwxYa/jieshui) —— 本仓库从该项目代码库分离后独立维护；两者项目历史和当前维护状态各自独立。本仓库不再引用 `Night-stars-1/wash` 或 Claude 主题仓库作为直接参考来源。
 
-- [Night-stars-1/wash](https://github.com/Night-stars-1/wash)：公开的胖乖生活第三方客户端。本项目的 Qiekj 接口交互和请求签名实现参考了该项目及客户端行为；本仓库代码由本项目维护。上游仓库未提供可确认的开源许可证，因此不要将其代码或资源直接复制到本仓库。
-- [ashwingopalsamy/claude-code-theme](https://github.com/ashwingopalsamy/claude-code-theme)：Claude 风格配色 token 的参考来源。此处仅为配色灵感/色值参考，不表示 Anthropic 或 Claude 官方认证、维护或关联。
+本项目没有与设备厂商建立官方合作关系。
 
 ## 免责声明
 
