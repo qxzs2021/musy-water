@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_background_light">#F8F9FA</color>
+        <color name="splash_wave_light">#B7D7D3</color>
+    <color name="splash_text_light">#25282B</color>
+    <color name="splash_cursor_light">#4285F4</color>
+    <color name="splash_background_dark">#121416</color>
+        <color name="splash_wave_dark">#588985</color>
+    <color name="splash_text_dark">#F1F3F4</color>
+    <color name="splash_cursor_dark">#80CBC4</color>
+</resources>
