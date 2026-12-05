@@ -70,7 +70,7 @@ class HotWaterViewModel(
         api = api,
         showToast = ::showToast,
         onDeviceConfirmed = { dev -> devices.addDeviceToTop(dev) },
-        onDeviceAutoWatered = { dev -> water.open(dev) }
+        onDeviceAutoWatered = { dev -> water.open(dev, autoUnlock = true) }
     )
 
     val water = WaterSessionCoordinator(

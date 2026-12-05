@@ -46,7 +46,7 @@ class WaterSessionCoordinator(
     private var pollJob: Job? = null
     private var probeJob: Job? = null
 
-    fun open(device: Device) {
+    fun open(device: Device, autoUnlock: Boolean = false) {
         cancel()
         val initial = WaterPollingReducer.resolveInitialSession(
             device = device,
@@ -60,9 +60,9 @@ class WaterSessionCoordinator(
                 startRealPolling(device, initiallySawActive = initial.phase == WaterPhase.DISPENSING)
             }
             WaterPhase.LOCKED -> {
-                if (device.online) {
-                    probeActiveStateOnce(device)
-                }
+                // 一键模式：人在机器前，状态自己看得见，不做多余探测，直接解锁开水。
+                // unlock() 内部会校验在线状态与 phase，离线/异常时保持锁定并给出提示。
+                if (autoUnlock) unlock() else if (device.online) probeActiveStateOnce(device)
             }
             else -> Unit
         }
