@@ -16,7 +16,15 @@ class LocalStore(context: Context) {
         encodeDefaults = true
     }
 
-    private val authPrefs: SharedPreferences by lazy {
+    /**
+     * 加密存储（主）。密钥来自 Android Keystore，密钥材料不出 TEE。
+     *
+     * 这里只拿句柄、绝不让它决定登录态：签名变更、Keystore 密钥失效（换机 / 恢复 / 某些
+     * _module_ 干扰 keystore2）时，create 或 getString 都可能抛异常。旧实现的
+     * `getOrElse { 明文 }` 会把「加密读失败」静默变成「空存储」，导致明明有 token 却判成未登录。
+     * 现在改为 [readCredential] 里的「加密优先 + 明文副本兜底」。
+     */
+    private val securePrefs: SharedPreferences? by lazy {
         runCatching {
             val masterKey = MasterKey.Builder(appContext)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -28,9 +36,44 @@ class LocalStore(context: Context) {
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             )
-        }.getOrElse {
-            appContext.getSharedPreferences("hotwater", Context.MODE_PRIVATE)
+        }.getOrNull()
+    }
+
+    /**
+     * 明文兜底副本，位于应用私有目录（未 root 的设备上其它应用读不到）。
+     * 每次写入凭证都同步一份到这里；加密存储读不出时从这里恢复。
+     * 复用旧名 "hotwater" 以兼容历史上曾降级写入的 token。
+     */
+    private val fallbackPrefs: SharedPreferences by lazy {
+        appContext.getSharedPreferences("hotwater", Context.MODE_PRIVATE)
+    }
+
+    /**
+     * 读凭证：两侧都读，取「非空」的那个；读到就补写另一侧保持一致。
+     *
+     * 为什么不用「加密优先、加密有值就直接返回」：登出时写入的是空串，若加密侧因签名变更
+     * 已经打不开（getOrNull 返回 null），只写进了明文副本；此时加密侧可能还残留旧 token，
+     * 单看加密侧会把登出误判成仍登录。两侧都读、任一非空即视为有凭证，配合
+     * [writeCredential] 的空串双清，登出与登录态才不会互相打架。
+     *
+     * 两侧都为空/读失败 → 返回空串 = 已登出。
+     */
+    private fun readCredential(key: String): String {
+        val fromSecure = runCatching { securePrefs?.getString(key, null) }.getOrNull()
+        val fromFallback = runCatching { fallbackPrefs.getString(key, null) }.getOrNull()
+        val value = listOf(fromSecure, fromFallback).firstOrNull { !it.isNullOrEmpty() }.orEmpty()
+        // 回填：哪侧缺/不一致就补上，保证下次任一侧都能读到。
+        if (value.isNotEmpty()) {
+            if (fromSecure != value) runCatching { securePrefs?.edit()?.putString(key, value)?.commit() }
+            if (fromFallback != value) runCatching { fallbackPrefs.edit().putString(key, value).commit() }
         }
+        return value
+    }
+
+    /** 双写凭证（含空串 = 登出，必须两侧都清）。commit 保证登录后进程被回收前已落盘。 */
+    private fun writeCredential(key: String, value: String) {
+        fallbackPrefs.edit().putString(key, value).commit()
+        runCatching { securePrefs?.edit()?.putString(key, value)?.commit() }
     }
 
     private val devicePrefs: SharedPreferences by lazy {
@@ -38,18 +81,17 @@ class LocalStore(context: Context) {
     }
 
     var token: String
-        get() = authPrefs.getString("token", "").orEmpty()
-        set(value) = authPrefs.edit().putString("token", value).apply()
+        get() = readCredential("token")
+        set(value) = writeCredential("token", value)
 
     var phone: String
-        get() = authPrefs.getString("phone", "").orEmpty()
-        set(value) = authPrefs.edit().putString("phone", value).apply()
+        get() = readCredential("phone")
+        set(value) = writeCredential("phone", value)
 
     var apiVersion: String
-        get() = authPrefs.getString("api_version", QiekjSigner.DEFAULT_VERSION)
-            .orEmpty()
+        get() = readCredential("api_version")
             .ifBlank { QiekjSigner.DEFAULT_VERSION }
-        set(value) = authPrefs.edit().putString("api_version", value.trim()).apply()
+        set(value) = writeCredential("api_version", value.trim())
 
     var themeMode: String
         get() = devicePrefs.getString("theme_mode", "system").orEmpty().ifBlank { "system" }
