@@ -171,6 +171,11 @@ private fun HotWaterRoot(
                                                 originCornerDp = 12f
                                                 vm.scan.open()
                                             },
+                                            onQuickScanWater = { rect ->
+                                                originRect = rect
+                                                originCornerDp = 12f
+                                                vm.scan.open(autoWater = true)
+                                            },
                                             onOpenWater = { device, rect ->
                                                 originRect = rect
                                                 originCornerDp = 10f

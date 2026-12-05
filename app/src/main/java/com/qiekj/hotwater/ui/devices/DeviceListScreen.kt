@@ -29,8 +29,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.ModeNight
@@ -98,6 +100,8 @@ fun DeviceListScreen(
     onImportDevices: (List<Device>) -> Unit,
     onManualAdd: (String) -> Unit,
     onOpenScan: (Rect?) -> Unit,
+    /** 一键扫码开水：固定卡片入口，扫码查到即自动添加并进入接水页。 */
+    onQuickScanWater: (Rect?) -> Unit,
     onOpenWater: (Device, Rect?) -> Unit,
     onReorder: (Int, Int) -> Unit,
     onPersistRemoveDevice: (String) -> Unit,
@@ -268,17 +272,24 @@ fun DeviceListScreen(
                     )
                 }
             ) {
-                if (devicesState.devices.isEmpty()) {
-                    EmptyDevicesCard(onScan = { onOpenScan(null) })
-                } else {
-                    val density = LocalDensity.current
-                    val itemHeightPx = with(density) { 80.dp.toPx() }
+                val density = LocalDensity.current
+                val itemHeightPx = with(density) { 80.dp.toPx() }
 
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // 固定置顶：一键扫码开水，扫码查到即自动添加并进入接水页。
+                    item(key = "quick_scan_water") {
+                        QuickScanWaterCard(
+                            onClick = { bounds -> onQuickScanWater(bounds) }
+                        )
+                    }
+
+                    if (devicesState.devices.isEmpty()) {
+                        item(key = "empty_devices") { EmptyDevicesCard(onScan = { onOpenScan(null) }) }
+                    } else {
                         itemsIndexed(
                             items = devicesState.devices,
                             key = { _, d -> d.goodsId }
@@ -463,6 +474,59 @@ private fun HeaderIconButton(
         ) {
             Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
         }
+    }
+}
+
+@Composable
+private fun QuickScanWaterCard(onClick: (Rect) -> Unit) {
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(HotWaterColors.Surface)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onClick(bounds ?: Rect.Zero) }
+            .onGloballyPositioned { bounds = it.boundsInRoot() }
+            .padding(horizontal = 16.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(HotWaterColors.PillTint),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.QrCodeScanner,
+                contentDescription = "一键扫码开水",
+                tint = HotWaterColors.Primary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "一键扫码开水",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = HotWaterColors.OnSurface
+            )
+            Text(
+                text = "扫码后自动添加设备并开始接水",
+                fontSize = 12.sp,
+                color = HotWaterColors.Muted
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = HotWaterColors.Hint,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 

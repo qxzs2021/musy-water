@@ -18,15 +18,21 @@ class ScanCoordinator(
     private val scope: CoroutineScope,
     private val api: QiekjApi,
     private val showToast: (String) -> Unit,
-    private val onDeviceConfirmed: (Device) -> Unit
+    private val onDeviceConfirmed: (Device) -> Unit,
+    /** 一键扫码开水：设备查到后自动添加并直接进入接水页，无需再点确认。 */
+    private val onDeviceAutoWatered: (Device) -> Unit = {}
 ) {
     private val _state = MutableStateFlow(ScanUiState())
     val state: StateFlow<ScanUiState> = _state.asStateFlow()
 
     private var lookupJob: Job? = null
+    /** 一次性标志：本次打开扫码是否为「一键扫码开水」模式。 */
+    private var autoWaterMode = false
 
-    fun open() {
+    /** @param autoWater true = 一键扫码开水（查到即添加并开水）；false = 普通扫码添加。 */
+    fun open(autoWater: Boolean = false) {
         lookupJob?.cancel()
+        autoWaterMode = autoWater
         _state.value = ScanUiState(scanOpen = true)
     }
 
@@ -122,6 +128,15 @@ class ScanCoordinator(
                 val sync = api.waterSync(detailed.skuId)
                 val ready = if (sync != null) detailed.copy(workStatus = sync.workStatus) else detailed
                 if (!_state.value.scanOpen) return@launch
+                // 一键扫码开水：跳过确认页，自动添加并直接进入接水页。
+                if (autoWaterMode) {
+                    autoWaterMode = false
+                    close()
+                    onDeviceConfirmed(ready)
+                    showToast("已添加 · ${ready.name.ifBlank { "饮水机" }}")
+                    onDeviceAutoWatered(ready)
+                    return@launch
+                }
                 _state.update {
                     it.copy(
                         scanState = ScanLookupState.FOUND,
